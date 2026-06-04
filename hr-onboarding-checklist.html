@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист адаптации нового сотрудника</title>
+<style>
+  :root {
+    --primary: #1a3a5c;
+    --primary-light: #2558a0;
+    --accent: #c8a84b;
+    --bg: #f0f3f8;
+    --card: #ffffff;
+    --border: #d0d7e2;
+    --text: #1e2a38;
+    --muted: #5a6b7e;
+    --success: #1a6b3a;
+    --success-bg: #eaf4ee;
+    --warn: #7a4f00;
+    --warn-bg: #fff8e6;
+    --danger: #8b1a1a;
+    --danger-bg: #fdf0f0;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+
+  /* ── ШАПКА ── */
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.2);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left h1 { font-size: 1.2rem; font-weight: 700; }
+  .header-left p  { font-size: .82rem; opacity: .7; margin-top: 2px; }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ── КНОПКИ ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border: none; border-radius: 6px;
+    font-size: .88rem; font-weight: 600; cursor: pointer;
+    transition: background .16s, transform .1s; white-space: nowrap;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-gold    { background: var(--accent); color: #1a1a1a; }
+  .btn-gold:hover { background: #d4b35a; }
+  .btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.4); }
+  .btn-outline:hover { background: rgba(255,255,255,.12); }
+  .btn-ghost   { background: #e8edf4; color: var(--primary); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: #d8dfe8; }
+  .btn-sm { padding: 6px 12px; font-size: .8rem; }
+
+  /* ── LAYOUT ── */
+  .page { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* ── КАРТОЧКА СОТРУДНИКА ── */
+  .employee-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1.5px solid var(--border);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .employee-card h2 {
+    grid-column: 1 / -1;
+    font-size: .78rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .5px; color: var(--primary);
+    border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 2px;
+  }
+  .field label { display: block; font-size: .75rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .3px; }
+  .field input, .field select {
+    width: 100%; padding: 8px 10px;
+    border: 1.5px solid var(--border); border-radius: 6px;
+    font-size: .88rem; font-family: inherit; color: var(--text);
+    background: #fafbfd;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary-light); }
+
+  /* ── ПРОГРЕСС ── */
+  .progress-bar-wrap {
+    background: var(--card); border-radius: var(--radius);
+    border: 1.5px solid var(--border); padding: 16px 24px;
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .progress-label { font-weight: 700; font-size: .9rem; white-space: nowrap; }
+  .progress-track {
+    flex: 1; min-width: 120px; height: 10px;
+    background: var(--border); border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--primary-light), var(--accent));
+    transition: width .4s ease;
+  }
+  .progress-pct { font-size: .88rem; font-weight: 700; color: var(--primary-light); min-width: 38px; }
+  .progress-count { font-size: .82rem; color: var(--muted); }
+
+  /* ── СЕКЦИИ ── */
+  .section {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1.5px solid var(--border);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; cursor: pointer;
+    user-select: none;
+    border-bottom: 1.5px solid var(--border);
+    transition: background .12s;
+  }
+  .section-header:hover { background: #f7f9fc; }
+  .section-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .section-title-wrap { flex: 1; }
+  .section-title { font-size: 1rem; font-weight: 700; }
+  .section-subtitle { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+  .section-badge {
+    font-size: .75rem; font-weight: 700; padding: 3px 10px;
+    border-radius: 99px; white-space: nowrap;
+  }
+  .badge-todo   { background: #e8edf4; color: var(--primary); }
+  .badge-ok     { background: var(--success-bg); color: var(--success); }
+  .badge-partial{ background: var(--warn-bg); color: var(--warn); }
+  .chevron { font-size: .9rem; color: var(--muted); transition: transform .2s; }
+  .chevron.open { transform: rotate(90deg); }
+
+  .section-body { padding: 0 20px 12px; }
+  .section-body.collapsed { display: none; }
+
+  /* ── ПОДРАЗДЕЛ ── */
+  .subsection-title {
+    font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--primary); margin: 16px 0 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .subsection-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── ЧЕКБОКС-СТРОКА ── */
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 9px 10px; border-radius: 7px;
+    transition: background .12s; cursor: pointer;
+    border: 1px solid transparent; margin-bottom: 2px;
+  }
+  .check-item:hover { background: #f4f7fb; }
+  .check-item.done { background: var(--success-bg); border-color: #c3e6cb; }
+  .check-item.done .check-text { color: var(--success); }
+  .check-item.flagged { background: var(--warn-bg); border-color: #ffe082; }
+  .check-item.flagged .check-text { color: var(--warn); }
+
+  .custom-check {
+    width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;
+    border: 2px solid var(--border); border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; transition: all .15s; background: #fff;
+    cursor: pointer;
+  }
+  .check-item.done .custom-check    { background: var(--success); border-color: var(--success); color: #fff; }
+  .check-item.flagged .custom-check { background: #f0a500; border-color: #f0a500; color: #fff; }
+
+  .check-content { flex: 1; }
+  .check-text { font-size: .9rem; line-height: 1.45; }
+  .check-meta { font-size: .76rem; color: var(--muted); margin-top: 3px; }
+  .check-responsible {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+    padding: 2px 8px; border-radius: 99px; background: #e8edf4; color: var(--primary);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .check-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: .9rem; padding: 3px 5px; border-radius: 4px;
+    color: var(--muted); transition: background .12s;
+  }
+  .icon-btn:hover { background: #e0e6ef; }
+
+  /* ── КОММЕНТАРИЙ ── */
+  .comment-row { display: none; padding: 0 10px 10px 42px; }
+  .comment-row.visible { display: block; }
+  .comment-row textarea {
+    width: 100%; padding: 7px 10px;
+    border: 1.5px solid var(--border); border-radius: 6px;
+    font-size: .83rem; font-family: inherit; resize: vertical; min-height: 54px;
+    background: #fafbfd; color: var(--text);
+  }
+  .comment-row textarea:focus { outline: none; border-color: var(--primary-light); }
+  .comment-row .comment-label { font-size: .75rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+
+  /* ── ИТОГОВАЯ ПАНЕЛЬ ── */
+  .summary-panel {
+    background: var(--card); border-radius: var(--radius);
+    border: 1.5px solid var(--border); padding: 20px 24px;
+    margin-bottom: 24px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px;
+  }
+  .summary-panel h3 {
+    grid-column: 1/-1; font-size: .78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px; color: var(--primary);
+    border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 2px;
+  }
+  .stat-box { text-align: center; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+  .stat-box .stat-num { font-size: 1.6rem; font-weight: 800; }
+  .stat-box .stat-lbl { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .stat-total   { color: var(--primary); }
+  .stat-done    { background: var(--success-bg); border-color: #c3e6cb; color: var(--success); }
+  .stat-flagged { background: var(--warn-bg);    border-color: #ffe082; color: var(--warn); }
+  .stat-pending { background: var(--danger-bg);  border-color: #f5c6cb; color: var(--danger); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--primary); color: #fff;
+    padding: 12px 20px; border-radius: 8px; font-size: .88rem; font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2); z-index: 9999;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .25s, transform .25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── ПЕЧАТЬ ── */
+  @media print {
+    .header, .header-actions, .btn, .icon-btn, .progress-bar-wrap { display: none !important; }
+    .page { padding: 0; max-width: 100%; }
+    .section { break-inside: avoid; }
+    .section-header { cursor: default; }
+    .section-body.collapsed { display: block !important; }
+    body { background: #fff; font-size: 13px; }
+    .check-item { border: 1px solid #ddd !important; background: none !important; }
+    .check-item.done .custom-check::before { content: '✓'; }
+  }
+
+  @media (max-width: 600px) {
+    .header { padding: 14px 16px; }
+    .page { padding: 16px 12px 50px; }
+    .employee-card { grid-template-columns: 1fr 1fr; padding: 14px; }
+    .section-header { padding: 12px 14px; }
+    .section-body { padding: 0 14px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ШАПКА -->
+<header class="header">
+  <div class="header-left">
+    <h1>✅ Чек-лист адаптации нового сотрудника</h1>
+    <p>HR-инструмент · Начальник отдела / HR-менеджер</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="resetAll()">🗑 Сбросить</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Печать</button>
+    <button class="btn btn-gold btn-sm" onclick="saveState()">💾 Сохранить</button>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- КАРТОЧКА СОТРУДНИКА -->
+  <div class="employee-card">
+    <h2>👤 Данные сотрудника</h2>
+    <div class="field">
+      <label>Табельный № / ID</label>
+      <input type="text" id="empId" placeholder="EMP-2025-042" oninput="saveState()">
+    </div>
+    <div class="field">
+      <label>Должность</label>
+      <input type="text" id="empPos" placeholder="Менеджер по продажам" oninput="saveState()">
+    </div>
+    <div class="field">
+      <label>Подразделение</label>
+      <input type="text" id="empDept" placeholder="Отдел продаж" oninput="saveState()">
+    </div>
+    <div class="field">
+      <label>Дата выхода</label>
+      <input type="date" id="empStart" oninput="saveState()">
+    </div>
+    <div class="field">
+      <label>Куратор / наставник</label>
+      <input type="text" id="empMentor" placeholder="Иванова М.К." oninput="saveState()">
+    </div>
+    <div class="field">
+      <label>Ответственный HR</label>
+      <input type="text" id="empHr" placeholder="Петрова А.С." oninput="saveState()">
+    </div>
+    <div class="field">
+      <label>Статус адаптации</label>
+      <select id="empStatus" onchange="saveState()">
+        <option value="planned">Запланирована</option>
+        <option value="active">В процессе</option>
+        <option value="done">Завершена</option>
+        <option value="issue">Требует внимания</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ПРОГРЕСС -->
+  <div class="progress-bar-wrap">
+    <span class="progress-label">Общий прогресс:</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <span class="progress-pct" id="progressPct">0%</span>
+    <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
+    <button class="btn btn-ghost btn-sm" onclick="expandAll()">Развернуть всё</button>
+    <button class="btn btn-ghost btn-sm" onclick="collapseAll()">Свернуть всё</button>
+  </div>
+
+  <!-- СТАТИСТИКА -->
+  <div class="summary-panel">
+    <h3>📊 Сводка по статусам</h3>
+    <div class="stat-box"><div class="stat-num stat-total" id="st-total">0</div><div class="stat-lbl">Всего пунктов</div></div>
+    <div class="stat-box stat-done"><div class="stat-num" id="st-done">0</div><div class="stat-lbl">Выполнено ✓</div></div>
+    <div class="stat-box stat-flagged"><div class="stat-num" id="st-flagged">0</div><div class="stat-lbl">Требует внимания ⚑</div></div>
+    <div class="stat-box stat-pending"><div class="stat-num" id="st-pending">0</div><div class="stat-lbl">Не выполнено</div></div>
+  </div>
+
+  <!-- ЧЕК-ЛИСТ (секции генерируются JS) -->
+  <div id="checklistRoot"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  ДАННЫЕ ЧЕКЛИСТА
+// ══════════════════════════════════════════════════════════════
+const SECTIONS = [
+  {
+    id: 's0', icon: '📅', title: 'До первого рабочего дня',
+    subtitle: 'За 3–5 рабочих дней до выхода',
+    responsible: 'HR',
+    groups: [
+      {
+        title: 'Документы и оформление',
+        items: [
+          { id: 'c001', text: 'Подготовить трудовой договор и ознакомительные документы', meta: 'Трудовой договор, NDA, должностная инструкция', resp: 'HR' },
+          { id: 'c002', text: 'Выслать сотруднику письмо-приветствие с расписанием первого дня', meta: 'Включить: время, адрес, контакт встречающего', resp: 'HR' },
+          { id: 'c003', text: 'Подготовить пропуск и/или бейдж', meta: 'Оформить заявку в АХО', resp: 'HR' },
+          { id: 'c004', text: 'Создать корпоративный email и учётные записи в системах', meta: 'IT-заявка: 1С, CRM, мессенджер, VPN', resp: 'IT / HR' },
+        ]
+      },
+      {
+        title: 'Рабочее место',
+        items: [
+          { id: 'c005', text: 'Подготовить рабочее место (стол, кресло, ПК/ноутбук)', meta: 'Проверить исправность техники', resp: 'АХО / IT' },
+          { id: 'c006', text: 'Установить необходимое ПО на рабочий компьютер', meta: 'MS Office, 1С, браузер, антивирус', resp: 'IT' },
+          { id: 'c007', text: 'Подготовить «Папку новичка» (справочник, карту офиса, FAQ)', meta: 'Бумажная или цифровая версия', resp: 'HR' },
+        ]
+      },
+      {
+        title: 'Информирование коллектива',
+        items: [
+          { id: 'c008', text: 'Назначить куратора/наставника и уведомить его', meta: 'Закрепить письменно', resp: 'Нач. отдела' },
+          { id: 'c009', text: 'Уведомить команду о выходе нового сотрудника', meta: 'Письмо или сообщение в чате', resp: 'Нач. отдела' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 's1', icon: '🌅', title: 'Первый рабочий день',
+    subtitle: 'День 1 — встреча и погружение',
+    responsible: 'HR + Нач. отдела',
+    groups: [
+      {
+        title: 'Встреча и знакомство',
+        items: [
+          { id: 'c101', text: 'Встретить сотрудника на входе / ресепшен', meta: 'Назначить встречающего заранее', resp: 'HR' },
+          { id: 'c102', text: 'Провести вводный инструктаж по безопасности и охране труда', meta: 'Подпись в журнале', resp: 'HR / ОТиТБ' },
+          { id: 'c103', text: 'Познакомить с командой подразделения лично', meta: 'Обход офиса + ключевые сотрудники', resp: 'Нач. отдела' },
+          { id: 'c104', text: 'Провести экскурсию по офису (кухня, переговорные, туалеты, парковка)', meta: '', resp: 'HR / куратор' },
+        ]
+      },
+      {
+        title: 'Оформление',
+        items: [
+          { id: 'c105', text: 'Подписать трудовой договор и все сопутствующие документы', meta: 'Личная карточка Т-2, приказ о приёме', resp: 'HR' },
+          { id: 'c106', text: 'Выдать пропуск, ключи, корпоративный телефон (при наличии)', meta: '', resp: 'АХО / HR' },
+          { id: 'c107', text: 'Зарегистрировать в системах: 1С, CRM, порталы', meta: 'Проверить доступ совместно с сотрудником', resp: 'IT' },
+        ]
+      },
+      {
+        title: 'Первичный разговор с руководителем',
+        items: [
+          { id: 'c108', text: 'Провести welcome-беседу: рассказать о команде, целях и ожиданиях', meta: '30–45 минут, без прерываний', resp: 'Нач. отдела' },
+          { id: 'c109', text: 'Объяснить структуру испытательного срока и критерии его прохождения', meta: 'Выдать письменный план на ИС', resp: 'Нач. отдела' },
+          { id: 'c110', text: 'Представить куратора и объяснить формат работы с ним', meta: '', resp: 'Нач. отдела' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 's2', icon: '📗', title: 'Первая неделя',
+    subtitle: 'Дни 2–5 — вхождение в должность',
+    responsible: 'Нач. отдела + куратор',
+    groups: [
+      {
+        title: 'Погружение в процессы',
+        items: [
+          { id: 'c201', text: 'Ознакомить с корпоративными политиками и регламентами', meta: 'Коммерческая тайна, KPI, дресс-код', resp: 'HR' },
+          { id: 'c202', text: 'Провести обучение по используемым системам и ПО', meta: '1С, CRM, таск-менеджер', resp: 'IT / куратор' },
+          { id: 'c203', text: 'Ознакомить с продуктом/услугой компании', meta: 'Презентации, демо, материалы', resp: 'Куратор' },
+          { id: 'c204', text: 'Включить в рабочие чаты, рассылки, планёрки', meta: 'Telegram/WhatsApp, email-рассылки', resp: 'Нач. отдела' },
+        ]
+      },
+      {
+        title: 'Первые задачи',
+        items: [
+          { id: 'c205', text: 'Поставить первые реальные (небольшие) задачи', meta: 'Подходящие по уровню, с чётким ТЗ', resp: 'Нач. отдела' },
+          { id: 'c206', text: 'Провести ежедневные короткие check-in (5–10 мин) с куратором', meta: 'Снять вопросы, барьеры, настроение', resp: 'Куратор' },
+          { id: 'c207', text: 'Организовать знакомство с ключевыми смежными отделами', meta: 'Бухгалтерия, IT, юристы, смежные команды', resp: 'HR / нач. отдела' },
+        ]
+      },
+      {
+        title: 'Пульс-проверка (конец недели)',
+        items: [
+          { id: 'c208', text: 'Провести 1-on-1 встречу с HR: впечатления, вопросы, пожелания', meta: 'Неформально, 20–30 минут', resp: 'HR' },
+          { id: 'c209', text: 'Провести 1-on-1 встречу с руководителем: обратная связь по первым задачам', meta: '', resp: 'Нач. отдела' },
+          { id: 'c210', text: 'Зафиксировать выявленные трудности и план устранения', meta: 'Внести в карточку адаптации', resp: 'HR' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 's3', icon: '📘', title: 'Первый месяц',
+    subtitle: 'Дни 6–30 — самостоятельная работа',
+    responsible: 'Нач. отдела + HR',
+    groups: [
+      {
+        title: 'Развитие и обучение',
+        items: [
+          { id: 'c301', text: 'Завершить запланированные вводные обучения и тренинги', meta: 'По плану ИС', resp: 'HR / нач. отдела' },
+          { id: 'c302', text: 'Познакомиться со всеми ключевыми сотрудниками компании', meta: 'Топ-менеджмент, партнёры по проектам', resp: 'HR' },
+          { id: 'c303', text: 'Изучить продуктовую/отраслевую базу знаний', meta: 'Confluence, SharePoint, папка с регламентами', resp: 'Куратор' },
+        ]
+      },
+      {
+        title: 'Оценка на середине ИС',
+        items: [
+          { id: 'c304', text: 'Провести промежуточную оценку (2 недели): выполнение задач ИС', meta: 'Руководитель + сотрудник, письменный фидбек', resp: 'Нач. отдела' },
+          { id: 'c305', text: 'Сотрудник заполняет анкету самооценки адаптации', meta: 'Форма: удобство, атмосфера, понимание задач', resp: 'HR' },
+          { id: 'c306', text: 'Скорректировать план ИС при необходимости', meta: '', resp: 'Нач. отдела / HR' },
+        ]
+      },
+      {
+        title: 'Интеграция в команду',
+        items: [
+          { id: 'c307', text: 'Участие в командных активностях (планёрки, мозгоштурмы)', meta: '', resp: 'Нач. отдела' },
+          { id: 'c308', text: 'Получить обратную связь от коллег (360°, неформально)', meta: '', resp: 'HR' },
+          { id: 'c309', text: 'Уточнить долгосрочные цели сотрудника и карьерные ожидания', meta: '1-on-1 с руководителем', resp: 'Нач. отдела' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 's4', icon: '📙', title: 'Три месяца — итог ИС',
+    subtitle: 'Оценка прохождения испытательного срока',
+    responsible: 'Нач. отдела + HR',
+    groups: [
+      {
+        title: 'Итоговая оценка',
+        items: [
+          { id: 'c401', text: 'Провести итоговое совещание: оценка выполнения плана ИС', meta: 'Нач. отдела + HR + сотрудник', resp: 'Нач. отдела' },
+          { id: 'c402', text: 'Составить итоговый отзыв о прохождении испытательного срока', meta: 'Письменный документ с подписью', resp: 'Нач. отдела' },
+          { id: 'c403', text: 'Принять решение: прошёл / не прошёл / продление ИС', meta: 'До истечения срока по ТК РК', resp: 'Нач. отдела + HR' },
+          { id: 'c404', text: 'Уведомить сотрудника о решении письменно', meta: 'Приказ или уведомление', resp: 'HR' },
+        ]
+      },
+      {
+        title: 'Обратная связь и развитие',
+        items: [
+          { id: 'c405', text: 'Провести развернутую 1-on-1 с обратной связью по компетенциям', meta: 'Сильные стороны + зоны роста', resp: 'Нач. отдела' },
+          { id: 'c406', text: 'Сотрудник заполняет итоговую анкету «Как прошла адаптация?»', meta: 'Анонимно или открыто — на выбор', resp: 'HR' },
+          { id: 'c407', text: 'Согласовать цели на следующий период (квартал/полгода)', meta: 'OKR или KPI', resp: 'Нач. отдела' },
+        ]
+      },
+      {
+        title: 'Закрытие процесса адаптации',
+        items: [
+          { id: 'c408', text: 'Завершить карточку адаптации и передать в архив HR', meta: '', resp: 'HR' },
+          { id: 'c409', text: 'Поблагодарить куратора / наставника за участие', meta: 'Неформально + запись в личное дело куратора', resp: 'Нач. отдела' },
+          { id: 'c410', text: 'Провести ретроспективу: что улучшить в процессе адаптации?', meta: 'Команда HR — 1 раз в квартал', resp: 'HR' },
+        ]
+      }
+    ]
+  }
+];
+
+// ══════════════════════════════════════════════════════════════
+//  СОСТОЯНИЕ
+// ══════════════════════════════════════════════════════════════
+let state = {}; // { [itemId]: 'none' | 'done' | 'flagged' }
+let comments = {}; // { [itemId]: string }
+let collapsed = {}; // { [sectionId]: bool }
+
+// ══════════════════════════════════════════════════════════════
+//  ИНИЦИАЛИЗАЦИЯ
+// ══════════════════════════════════════════════════════════════
+window.onload = () => {
+  loadState();
+  renderAll();
+};
+
+function renderAll() {
+  renderChecklist();
+  updateProgress();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  РЕНДЕР
+// ══════════════════════════════════════════════════════════════
+function renderChecklist() {
+  const root = document.getElementById('checklistRoot');
+  root.innerHTML = SECTIONS.map(sec => renderSection(sec)).join('');
+}
+
+function renderSection(sec) {
+  const allItems = sec.groups.flatMap(g => g.items);
+  const doneCount = allItems.filter(i => state[i.id] === 'done').length;
+  const flagCount = allItems.filter(i => state[i.id] === 'flagged').length;
+  const isCollapsed = collapsed[sec.id] ?? false;
+
+  let badgeClass = 'badge-todo';
+  let badgeText = `0 / ${allItems.length}`;
+  if (doneCount === allItems.length) { badgeClass = 'badge-ok'; badgeText = `✓ Всё выполнено`; }
+  else if (doneCount > 0 || flagCount > 0) { badgeClass = 'badge-partial'; badgeText = `${doneCount} / ${allItems.length}`; }
+
+  const groupsHtml = sec.groups.map(g => `
+    <div class="subsection-title">${g.title}</div>
+    ${g.items.map(item => renderItem(item)).join('')}
+  `).join('');
+
+  return `
+    <div class="section" id="sec-${sec.id}">
+      <div class="section-header" onclick="toggleSection('${sec.id}')">
+        <span class="section-icon">${sec.icon}</span>
+        <div class="section-title-wrap">
+          <div class="section-title">${sec.title}</div>
+          <div class="section-subtitle">${sec.subtitle}</div>
+        </div>
+        <span class="section-badge ${badgeClass}">${badgeText}</span>
+        <span class="chevron ${isCollapsed ? '' : 'open'}">▶</span>
+      </div>
+      <div class="section-body ${isCollapsed ? 'collapsed' : ''}" id="body-${sec.id}">
+        ${groupsHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderItem(item) {
+  const s = state[item.id] || 'none';
+  const c = comments[item.id] || '';
+  const itemClass = s === 'done' ? 'done' : s === 'flagged' ? 'flagged' : '';
+  const checkIcon = s === 'done' ? '✓' : s === 'flagged' ? '⚑' : '';
+  const commentVisible = c ? 'visible' : '';
+
+  return `
+    <div class="check-item ${itemClass}" id="item-${item.id}" onclick="toggleItem('${item.id}', event)">
+      <div class="custom-check" id="check-${item.id}">${checkIcon}</div>
+      <div class="check-content">
+        <div class="check-text">${item.text}</div>
+        ${item.meta ? `<div class="check-meta">${item.meta}</div>` : ''}
+      </div>
+      <span class="check-responsible">${item.resp}</span>
+      <div class="check-actions">
+        <button class="icon-btn" title="Пометить / снять флаг" onclick="flagItem('${item.id}', event)">⚑</button>
+        <button class="icon-btn" title="Комментарий" onclick="toggleComment('${item.id}', event)">💬</button>
+      </div>
+    </div>
+    <div class="comment-row ${commentVisible}" id="cr-${item.id}">
+      <div class="comment-label">Комментарий / примечание:</div>
+      <textarea placeholder="Добавьте заметку..." oninput="setComment('${item.id}', this.value)">${esc(c)}</textarea>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ВЗАИМОДЕЙСТВИЕ
+// ══════════════════════════════════════════════════════════════
+function toggleItem(id, e) {
+  if (e.target.closest('.check-actions') || e.target.closest('.comment-row')) return;
+  const cur = state[id] || 'none';
+  state[id] = cur === 'done' ? 'none' : 'done';
+  refreshItem(id);
+  updateProgress();
+  saveState();
+}
+
+function flagItem(id, e) {
+  e.stopPropagation();
+  const cur = state[id] || 'none';
+  state[id] = cur === 'flagged' ? 'none' : 'flagged';
+  refreshItem(id);
+  updateProgress();
+  saveState();
+}
+
+function toggleComment(id, e) {
+  e.stopPropagation();
+  const cr = document.getElementById('cr-' + id);
+  cr.classList.toggle('visible');
+  if (cr.classList.contains('visible')) cr.querySelector('textarea').focus();
+}
+
+function setComment(id, val) {
+  comments[id] = val;
+  saveState();
+}
+
+function refreshItem(id) {
+  // Найти элемент и перерисовать только его
+  const item = findItem(id);
+  if (!item) return;
+  const container = document.getElementById('item-' + id);
+  if (!container) return;
+  const s = state[id] || 'none';
+  const itemClass = s === 'done' ? 'done' : s === 'flagged' ? 'flagged' : '';
+  const checkIcon = s === 'done' ? '✓' : s === 'flagged' ? '⚑' : '';
+  container.className = 'check-item ' + itemClass;
+  document.getElementById('check-' + id).textContent = checkIcon;
+  // Обновить бейдж секции
+  refreshSectionBadge(id);
+}
+
+function refreshSectionBadge(itemId) {
+  const sec = SECTIONS.find(s => s.groups.some(g => g.items.some(i => i.id === itemId)));
+  if (!sec) return;
+  const allItems = sec.groups.flatMap(g => g.items);
+  const doneCount = allItems.filter(i => state[i.id] === 'done').length;
+  const flagCount = allItems.filter(i => state[i.id] === 'flagged').length;
+  const badge = document.querySelector(`#sec-${sec.id} .section-badge`);
+  if (!badge) return;
+  if (doneCount === allItems.length) {
+    badge.className = 'section-badge badge-ok'; badge.textContent = '✓ Всё выполнено';
+  } else if (doneCount > 0 || flagCount > 0) {
+    badge.className = 'section-badge badge-partial'; badge.textContent = `${doneCount} / ${allItems.length}`;
+  } else {
+    badge.className = 'section-badge badge-todo'; badge.textContent = `0 / ${allItems.length}`;
+  }
+}
+
+function toggleSection(id) {
+  collapsed[id] = !collapsed[id];
+  const body = document.getElementById('body-' + id);
+  const chev = document.querySelector(`#sec-${id} .chevron`);
+  body.classList.toggle('collapsed', collapsed[id]);
+  chev.classList.toggle('open', !collapsed[id]);
+  saveState();
+}
+
+function expandAll()  { SECTIONS.forEach(s => { collapsed[s.id] = false; }); renderAll(); saveState(); }
+function collapseAll(){ SECTIONS.forEach(s => { collapsed[s.id] = true;  }); renderAll(); saveState(); }
+
+function findItem(id) {
+  for (const sec of SECTIONS)
+    for (const g of sec.groups)
+      for (const item of g.items)
+        if (item.id === id) return item;
+  return null;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ПРОГРЕСС
+// ══════════════════════════════════════════════════════════════
+function updateProgress() {
+  const allItems = SECTIONS.flatMap(s => s.groups.flatMap(g => g.items));
+  const total   = allItems.length;
+  const done    = allItems.filter(i => state[i.id] === 'done').length;
+  const flagged = allItems.filter(i => state[i.id] === 'flagged').length;
+  const pending = total - done - flagged;
+  const pct = total ? Math.round(done / total * 100) : 0;
+
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent  = pct + '%';
+  document.getElementById('progressCount').textContent = `${done} из ${total} выполнено`;
+  document.getElementById('st-total').textContent   = total;
+  document.getElementById('st-done').textContent    = done;
+  document.getElementById('st-flagged').textContent = flagged;
+  document.getElementById('st-pending').textContent = pending;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  СОХРАНЕНИЕ / ЗАГРУЗКА
+// ══════════════════════════════════════════════════════════════
+function saveState() {
+  const empFields = ['empId','empPos','empDept','empStart','empMentor','empHr','empStatus'];
+  const emp = {};
+  empFields.forEach(f => { emp[f] = document.getElementById(f)?.value || ''; });
+  localStorage.setItem('onboarding_checklist', JSON.stringify({ state, comments, collapsed, emp }));
+}
+
+function loadState() {
+  const raw = localStorage.getItem('onboarding_checklist');
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    state    = data.state    || {};
+    comments = data.comments || {};
+    collapsed= data.collapsed|| {};
+    if (data.emp) {
+      Object.entries(data.emp).forEach(([k,v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+    }
+  } catch(e) {}
+}
+
+function resetAll() {
+  if (!confirm('Сбросить все отметки и данные? Отменить нельзя.')) return;
+  state = {}; comments = {}; collapsed = {};
+  localStorage.removeItem('onboarding_checklist');
+  ['empId','empPos','empDept','empStart','empMentor','empHr'].forEach(f => {
+    const el = document.getElementById(f); if (el) el.value = '';
+  });
+  document.getElementById('empStatus').value = 'planned';
+  renderAll();
+  showToast('Данные сброшены');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  УТИЛИТЫ
+// ══════════════════════════════════════════════════════════════
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+</script>
+</body>
+</html>
