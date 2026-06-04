@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор протокола кадрового комитета</title>
+<style>
+  :root {
+    --primary: #1a3a5c;
+    --primary-light: #2558a0;
+    --accent: #c8a84b;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #d0d7e2;
+    --text: #1e2a38;
+    --text-muted: #5a6b7e;
+    --danger: #c0392b;
+    --success: #1a6b3a;
+    --input-bg: #fafbfd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: var(--primary);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .app-header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: .3px; }
+  .app-header span { font-size: .85rem; opacity: .7; }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border: none; border-radius: 6px;
+    font-size: .9rem; font-weight: 600; cursor: pointer;
+    transition: background .18s, transform .1s;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary  { background: var(--accent); color: #1a1a1a; }
+  .btn-primary:hover { background: #d4b35a; }
+  .btn-outline  { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.5); }
+  .btn-outline:hover { background: rgba(255,255,255,.12); }
+  .btn-danger   { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #a93226; }
+  .btn-success  { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #155a30; }
+  .btn-ghost    { background: #e8edf4; color: var(--primary); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: #d5dce8; }
+  .btn-sm { padding: 6px 12px; font-size: .82rem; }
+
+  /* ── LAYOUT ── */
+  .workspace {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 62px);
+  }
+
+  /* ── FORM PANEL ── */
+  .form-panel {
+    background: var(--card);
+    border-right: 2px solid var(--border);
+    overflow-y: auto;
+    max-height: calc(100vh - 62px);
+    position: sticky; top: 62px;
+  }
+  .form-panel-inner { padding: 24px; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab {
+    padding: 10px 16px; cursor: pointer; font-weight: 600;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    color: var(--text-muted); font-size: .88rem; transition: color .15s;
+  }
+  .tab.active { border-bottom-color: var(--primary); color: var(--primary); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── FORM FIELDS ── */
+  .field-group { margin-bottom: 16px; }
+  label { display: block; font-size: .82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+  input[type=text], input[type=date], input[type=number], textarea, select {
+    width: 100%; padding: 9px 12px;
+    border: 1.5px solid var(--border); border-radius: 6px;
+    background: var(--input-bg); color: var(--text);
+    font-size: .92rem; font-family: inherit;
+    transition: border-color .15s;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary-light); }
+  textarea { resize: vertical; min-height: 68px; }
+  .hint { font-size: .78rem; color: var(--text-muted); margin-top: 4px; }
+  .section-title {
+    font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--primary); border-bottom: 1px solid var(--border);
+    padding-bottom: 6px; margin: 20px 0 14px;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── MEMBERS TABLE ── */
+  .members-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .member-row {
+    display: grid; grid-template-columns: 1fr 1fr auto;
+    gap: 8px; align-items: start;
+    background: #f0f4f9; padding: 10px; border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .member-row input { background: #fff; }
+  .btn-remove { background: none; border: none; cursor: pointer; color: var(--danger); font-size: 1.1rem; padding: 4px; line-height: 1; }
+  .btn-remove:hover { color: #a93226; }
+
+  /* ── AGENDA ITEMS ── */
+  .agenda-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .agenda-item {
+    background: #f0f4f9; border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px;
+  }
+  .agenda-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .agenda-num { font-weight: 700; color: var(--primary); font-size: .88rem; }
+
+  /* ── DECISIONS ── */
+  .decision-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+  }
+  .badge-hire    { background: #d4edda; color: #155724; }
+  .badge-fire    { background: #f8d7da; color: #721c24; }
+  .badge-promote { background: #cce5ff; color: #004085; }
+  .badge-salary  { background: #fff3cd; color: #856404; }
+  .badge-other   { background: #e2e3e5; color: #383d41; }
+
+  /* ── PREVIEW PANEL ── */
+  .preview-panel {
+    padding: 32px;
+    overflow-y: auto;
+    max-height: calc(100vh - 62px);
+    background: #e8ecf1;
+  }
+  .preview-toolbar {
+    display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+    align-items: center; justify-content: space-between;
+  }
+  .preview-toolbar-left { display: flex; gap: 10px; flex-wrap: wrap; }
+  .doc-counter { font-size: .83rem; color: var(--text-muted); }
+
+  /* ── DOCUMENT ── */
+  .document {
+    background: #fff;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 52px 64px;
+    box-shadow: 0 2px 20px rgba(0,0,0,.13);
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #111;
+  }
+  .doc-stamp {
+    text-align: right;
+    font-size: 12px;
+    margin-bottom: 24px;
+    border: 1px solid #999;
+    padding: 10px 14px;
+    display: inline-block;
+    float: right;
+    width: 240px;
+    line-height: 1.5;
+  }
+  .doc-stamp strong { display: block; font-size: 13px; margin-bottom: 4px; }
+  .doc-stamp .stamp-line { border-top: 1px solid #333; margin-top: 20px; padding-top: 4px; font-size: 11px; color: #555; }
+  .doc-header { text-align: center; margin-bottom: 28px; clear: both; }
+  .doc-header .doc-type { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #555; margin-bottom: 4px; }
+  .doc-header h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .doc-header .doc-meta { font-size: 13px; color: #444; }
+  .doc-divider { border: none; border-top: 1.5px solid #222; margin: 16px 0; }
+  .doc-divider-thin { border: none; border-top: 1px solid #ccc; margin: 12px 0; }
+  .doc-section { margin-bottom: 18px; }
+  .doc-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; margin-bottom: 8px; }
+  .members-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+  .members-table th { background: #f0f0f0; padding: 6px 10px; text-align: left; font-size: 12px; font-weight: 700; border: 1px solid #ccc; }
+  .members-table td { padding: 6px 10px; border: 1px solid #ddd; vertical-align: top; }
+  .members-table tr:nth-child(even) td { background: #f9f9f9; }
+  .agenda-section { margin-bottom: 22px; }
+  .agenda-section .item-num { font-weight: 700; font-size: 14px; }
+  .agenda-section .item-subject { font-weight: 700; margin-bottom: 6px; }
+  .agenda-section .item-block { margin-left: 18px; margin-bottom: 6px; }
+  .agenda-section .item-label { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; color: #555; }
+  .decision-box {
+    border-left: 4px solid var(--primary);
+    background: #f4f7fb;
+    padding: 10px 14px;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .decision-box .decision-label { font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .5px; color: var(--primary); margin-bottom: 4px; }
+  .signature-block { margin-top: 36px; }
+  .sig-row { display: flex; justify-content: space-between; margin-bottom: 28px; }
+  .sig-col { width: 45%; }
+  .sig-col .sig-title { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .sig-col .sig-line { border-bottom: 1px solid #333; margin: 18px 0 4px; }
+  .sig-col .sig-name { font-size: 11px; color: #555; }
+  .doc-footer { text-align: center; font-size: 11px; color: #888; margin-top: 32px; border-top: 1px solid #eee; padding-top: 10px; }
+
+  /* ── SAVED PROTOCOLS ── */
+  .saved-list { display: flex; flex-direction: column; gap: 8px; }
+  .saved-item {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: border-color .15s;
+  }
+  .saved-item:hover { border-color: var(--primary-light); }
+  .saved-item-info h4 { font-size: .9rem; font-weight: 700; margin-bottom: 2px; }
+  .saved-item-info span { font-size: .78rem; color: var(--text-muted); }
+  .saved-actions { display: flex; gap: 6px; }
+  .empty-state { text-align: center; padding: 32px; color: var(--text-muted); font-size: .9rem; }
+
+  /* ── NOTIFICATIONS ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--primary); color: #fff;
+    padding: 12px 20px; border-radius: 8px;
+    font-size: .9rem; font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    z-index: 9999; opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+    .form-panel { max-height: none; position: static; border-right: none; border-bottom: 2px solid var(--border); }
+    .preview-panel { padding: 16px; max-height: none; }
+    .document { padding: 28px 20px; font-size: 13px; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .app-header { padding: 14px 16px; }
+    .app-header h1 { font-size: 1rem; }
+    .form-panel-inner { padding: 16px; }
+    .document { padding: 20px 12px; }
+    .sig-row { flex-direction: column; gap: 16px; }
+    .sig-col { width: 100%; }
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    .app-header, .form-panel, .preview-toolbar { display: none !important; }
+    .workspace { display: block; }
+    .preview-panel { padding: 0; background: #fff; overflow: visible; max-height: none; }
+    .document { box-shadow: none; max-width: 100%; padding: 0; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div>
+    <h1>⚙ Протокол кадрового комитета</h1>
+    <span>Генератор документов · HR-инструмент</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="loadSample()">📋 Загрузить пример</button>
+    <button class="btn btn-outline btn-sm" onclick="confirmReset()">🗑 Сбросить данные</button>
+  </div>
+</header>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- FORM PANEL -->
+  <aside class="form-panel">
+    <div class="form-panel-inner">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('main')">Основное</div>
+        <div class="tab" onclick="switchTab('members')">Состав</div>
+        <div class="tab" onclick="switchTab('agenda')">Повестка</div>
+        <div class="tab" onclick="switchTab('saved')">Архив</div>
+      </div>
+
+      <!-- TAB: MAIN -->
+      <div class="tab-content active" id="tab-main">
+        <div class="section-title">Реквизиты протокола</div>
+        <div class="two-col">
+          <div class="field-group">
+            <label>№ протокола</label>
+            <input type="text" id="protNum" placeholder="КК-2025-001" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label>Дата заседания</label>
+            <input type="date" id="protDate" oninput="autoSave()">
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Наименование организации</label>
+          <input type="text" id="orgName" placeholder='ТОО "Компания"' oninput="autoSave()">
+        </div>
+        <div class="field-group">
+          <label>Место проведения</label>
+          <input type="text" id="location" placeholder="г. Алматы, ул. Абая 1, каб. 301" oninput="autoSave()">
+        </div>
+        <div class="field-group">
+          <label>Время начала</label>
+          <input type="text" id="timeStart" placeholder="10:00" oninput="autoSave()">
+        </div>
+        <div class="field-group">
+          <label>Время окончания</label>
+          <input type="text" id="timeEnd" placeholder="11:30" oninput="autoSave()">
+        </div>
+
+        <div class="section-title">Секретарь заседания</div>
+        <div class="field-group">
+          <label>ФИО секретаря</label>
+          <input type="text" id="secretary" placeholder="Ахметова Айгерим Бековна" oninput="autoSave()">
+        </div>
+        <div class="field-group">
+          <label>Должность секретаря</label>
+          <input type="text" id="secretaryTitle" placeholder="Специалист отдела кадров" oninput="autoSave()">
+        </div>
+
+        <div class="section-title">Квorum</div>
+        <div class="two-col">
+          <div class="field-group">
+            <label>Присутствовало</label>
+            <input type="number" id="quorumPresent" min="1" placeholder="5" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label>Всего членов</label>
+            <input type="number" id="quorumTotal" min="1" placeholder="7" oninput="autoSave()">
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Кворум</label>
+          <select id="quorumResult" onchange="autoSave()">
+            <option value="имеется">Имеется</option>
+            <option value="не имеется">Не имеется</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TAB: MEMBERS -->
+      <div class="tab-content" id="tab-members">
+        <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">
+          <span>Члены комитета</span>
+          <button class="btn btn-ghost btn-sm" onclick="addMember()">+ Добавить</button>
+        </div>
+        <div class="members-list" id="membersList"></div>
+        <p class="hint">Укажите ФИО и должность каждого члена комитета.</p>
+      </div>
+
+      <!-- TAB: AGENDA -->
+      <div class="tab-content" id="tab-agenda">
+        <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">
+          <span>Вопросы повестки</span>
+          <button class="btn btn-ghost btn-sm" onclick="addAgendaItem()">+ Добавить</button>
+        </div>
+        <div class="agenda-list" id="agendaList"></div>
+        <p class="hint">Добавьте вопросы, которые рассматривались на заседании.</p>
+      </div>
+
+      <!-- TAB: SAVED -->
+      <div class="tab-content" id="tab-saved">
+        <div class="section-title">Сохранённые протоколы</div>
+        <div class="saved-list" id="savedList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PREVIEW PANEL -->
+  <main class="preview-panel">
+    <div class="preview-toolbar">
+      <div class="preview-toolbar-left">
+        <button class="btn btn-success" onclick="saveProtocol()">💾 Сохранить</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨 Печать / PDF</button>
+      </div>
+      <span class="doc-counter" id="docCounter"></span>
+    </div>
+    <div id="docPreview"></div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let members = [];
+let agendaItems = [];
+let savedProtocols = JSON.parse(localStorage.getItem('hr_protocols') || '[]');
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+window.onload = () => {
+  const draft = localStorage.getItem('hr_draft');
+  if (draft) {
+    restoreState(JSON.parse(draft));
+  } else {
+    loadSample();
+  }
+  renderSaved();
+  renderPreview();
+  updateDocCounter();
+};
+
+// ═══════════════════════════════════════════════════════
+//  SAMPLE DATA
+// ═══════════════════════════════════════════════════════
+function loadSample() {
+  document.getElementById('protNum').value = 'КК-2025-007';
+  document.getElementById('protDate').value = '2025-06-04';
+  document.getElementById('orgName').value = 'ТОО "Казахстан Технологии"';
+  document.getElementById('location').value = 'г. Алматы, пр. Достык 12, оф. 401';
+  document.getElementById('timeStart').value = '10:00';
+  document.getElementById('timeEnd').value = '11:45';
+  document.getElementById('secretary').value = 'Байжанова Сауле Муратовна';
+  document.getElementById('secretaryTitle').value = 'Ведущий специалист отдела кадров';
+  document.getElementById('quorumPresent').value = '5';
+  document.getElementById('quorumTotal').value = '7';
+  document.getElementById('quorumResult').value = 'имеется';
+
+  members = [
+    { name: 'Нурланов Асет Бейбитович',    role: 'Председатель, Генеральный директор' },
+    { name: 'Сейткали Дина Ерланқызы',      role: 'Заместитель ГД по персоналу' },
+    { name: 'Аблаева Гульнара Сапаровна',   role: 'Директор по операционной деятельности' },
+    { name: 'Жаксыбеков Ерлан Сабитович',  role: 'Финансовый директор' },
+    { name: 'Токова Медина Алибековна',     role: 'Руководитель юридического отдела' },
+  ];
+
+  agendaItems = [
+    {
+      subject: 'Рассмотрение кандидатуры на должность Руководителя отдела разработки',
+      type: 'hire',
+      presenter: 'Сейткали Д.Е.',
+      discussed: 'Рассмотрено резюме и результаты интервью кандидата Махмутова Тимура Исламовича. Кандидат имеет 8 лет опыта в IT-сфере, степень магистра, успешно прошёл все этапы отбора.',
+      decision: 'Принять Махмутова Тимура Исламовича на должность Руководителя отдела разработки с 16 июня 2025 года с окладом 850 000 тенге в месяц.',
+      votes: { for: 5, against: 0, abstain: 0 },
+    },
+    {
+      subject: 'Увеличение должностного оклада ведущего аналитика',
+      type: 'salary',
+      presenter: 'Аблаева Г.С.',
+      discussed: 'Сотрудник Ержанов Нурбол Серикович занимает должность ведущего бизнес-аналитика с 2022 года. За прошедший год выполнил ряд стратегических проектов, KPI выполнен на 118%. Текущий оклад — 480 000 тенге.',
+      decision: 'Утвердить повышение должностного оклада Ержанову Нурболу Сериковичу с 480 000 тенге до 620 000 тенге с 1 июля 2025 года.',
+      votes: { for: 4, against: 1, abstain: 0 },
+    },
+    {
+      subject: 'Перевод сотрудника на вышестоящую должность',
+      type: 'promote',
+      presenter: 'Сейткали Д.Е.',
+      discussed: 'Специалист по маркетингу Досанова Айым Канатовна успешно исполняла обязанности руководителя в период отпуска непосредственного руководителя. По результатам аттестации рекомендована к повышению.',
+      decision: 'Перевести Досанову Айым Канатовну с должности «Специалист по маркетингу» на должность «Старший специалист по маркетингу» с 1 июля 2025 года с окладом 520 000 тенге.',
+      votes: { for: 5, against: 0, abstain: 0 },
+    },
+    {
+      subject: 'Утверждение внутреннего перевода сотрудника в другое подразделение',
+      type: 'other',
+      presenter: 'Аблаева Г.С.',
+      discussed: 'Системный администратор Болатов Санжар Рустемович подал заявление о переводе из IT-отдела в отдел кибербезопасности в связи с профессиональными интересами. Руководители обоих отделов согласовали перевод.',
+      decision: 'Утвердить перевод Болатова Санжара Рустемовича из IT-отдела в отдел кибербезопасности с 16 июня 2025 года с сохранением должности и оклада.',
+      votes: { for: 5, against: 0, abstain: 0 },
+    },
+  ];
+
+  renderMembers();
+  renderAgenda();
+  autoSave();
+  renderPreview();
+  showToast('Пример загружен');
+}
+
+// ═══════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['main','members','agenda','saved'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'saved') renderSaved();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MEMBERS
+// ═══════════════════════════════════════════════════════
+function renderMembers() {
+  const list = document.getElementById('membersList');
+  list.innerHTML = members.map((m, i) => `
+    <div class="member-row">
+      <input type="text" placeholder="ФИО" value="${esc(m.name)}"
+        oninput="members[${i}].name=this.value;autoSave();renderPreview()">
+      <input type="text" placeholder="Должность" value="${esc(m.role)}"
+        oninput="members[${i}].role=this.value;autoSave();renderPreview()">
+      <button class="btn-remove" onclick="removeMember(${i})" title="Удалить">✕</button>
+    </div>
+  `).join('');
+}
+
+function addMember() {
+  members.push({ name: '', role: '' });
+  renderMembers();
+  autoSave();
+}
+
+function removeMember(i) {
+  members.splice(i, 1);
+  renderMembers();
+  autoSave();
+  renderPreview();
+}
+
+// ═══════════════════════════════════════════════════════
+//  AGENDA
+// ═══════════════════════════════════════════════════════
+const typeLabels = { hire:'Приём на работу', fire:'Увольнение', promote:'Повышение', salary:'Изменение оклада', other:'Иное' };
+const typeClass  = { hire:'badge-hire', fire:'badge-fire', promote:'badge-promote', salary:'badge-salary', other:'badge-other' };
+
+function renderAgenda() {
+  const list = document.getElementById('agendaList');
+  list.innerHTML = agendaItems.map((item, i) => `
+    <div class="agenda-item">
+      <div class="agenda-item-header">
+        <span class="agenda-num">Вопрос ${i+1}</span>
+        <button class="btn-remove" onclick="removeAgenda(${i})" title="Удалить">✕</button>
+      </div>
+      <div class="field-group">
+        <label>Тема вопроса</label>
+        <input type="text" value="${esc(item.subject)}" placeholder="Тема..."
+          oninput="agendaItems[${i}].subject=this.value;autoSave();renderPreview()">
+      </div>
+      <div class="two-col">
+        <div class="field-group">
+          <label>Тип решения</label>
+          <select onchange="agendaItems[${i}].type=this.value;autoSave();renderPreview()">
+            ${Object.entries(typeLabels).map(([v,l])=>`<option value="${v}" ${item.type===v?'selected':''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Докладчик</label>
+          <input type="text" value="${esc(item.presenter)}" placeholder="ФИО"
+            oninput="agendaItems[${i}].presenter=this.value;autoSave();renderPreview()">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Рассмотрено / слушали</label>
+        <textarea oninput="agendaItems[${i}].discussed=this.value;autoSave();renderPreview()">${esc(item.discussed)}</textarea>
+      </div>
+      <div class="field-group">
+        <label>Решение / постановили</label>
+        <textarea oninput="agendaItems[${i}].decision=this.value;autoSave();renderPreview()">${esc(item.decision)}</textarea>
+      </div>
+      <div class="section-title" style="margin-top:10px;font-size:.72rem">Итоги голосования</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div class="field-group">
+          <label>За</label>
+          <input type="number" min="0" value="${item.votes.for}"
+            oninput="agendaItems[${i}].votes.for=+this.value;autoSave();renderPreview()">
+        </div>
+        <div class="field-group">
+          <label>Против</label>
+          <input type="number" min="0" value="${item.votes.against}"
+            oninput="agendaItems[${i}].votes.against=+this.value;autoSave();renderPreview()">
+        </div>
+        <div class="field-group">
+          <label>Воздержалось</label>
+          <input type="number" min="0" value="${item.votes.abstain}"
+            oninput="agendaItems[${i}].votes.abstain=+this.value;autoSave();renderPreview()">
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addAgendaItem() {
+  agendaItems.push({ subject:'', type:'other', presenter:'', discussed:'', decision:'', votes:{for:0,against:0,abstain:0} });
+  renderAgenda();
+  autoSave();
+}
+
+function removeAgenda(i) {
+  agendaItems.splice(i, 1);
+  renderAgenda();
+  autoSave();
+  renderPreview();
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER DOCUMENT PREVIEW
+// ═══════════════════════════════════════════════════════
+function renderPreview() {
+  const d = getFormData();
+  const dateStr = d.protDate ? formatDate(d.protDate) : '________';
+  const chair = members.find(m => m.role && m.role.toLowerCase().includes('председатель')) || members[0] || { name: '___________________' };
+
+  let membersRows = members.map((m,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${m.name || '—'}</td>
+      <td>${m.role || '—'}</td>
+    </tr>
+  `).join('');
+
+  let agendaHtml = agendaItems.map((item, i) => `
+    <div class="agenda-section">
+      <p><span class="item-num">${i+1}.</span> <span class="item-subject">${item.subject || '[Тема не указана]'}</span></p>
+      ${item.presenter ? `<p class="item-block"><span class="item-label">Докладчик:</span> ${item.presenter}</p>` : ''}
+      ${item.discussed ? `<p class="item-block"><span class="item-label">Слушали:</span> ${item.discussed}</p>` : ''}
+      <div class="decision-box">
+        <div class="decision-label">Постановили:</div>
+        <div>${item.decision || '[Решение не указано]'}</div>
+      </div>
+      <p class="item-block" style="margin-top:8px;font-size:13px">
+        <strong>Результаты голосования:</strong>
+        «За» — <strong>${item.votes.for}</strong>,
+        «Против» — <strong>${item.votes.against}</strong>,
+        «Воздержалось» — <strong>${item.votes.abstain}</strong>.
+        <em>${voteResult(item.votes)}</em>
+      </p>
+    </div>
+    <hr class="doc-divider-thin">
+  `).join('');
+
+  const html = `
+    <div class="document" id="printDoc">
+      <div class="doc-stamp">
+        <strong>УТВЕРЖДАЮ</strong>
+        ${chair.role || 'Председатель кадрового комитета'}<br>
+        ${chair.name || '___________________'}<br>
+        <div class="stamp-line">Подпись ________________</div>
+        <div style="font-size:11px;margin-top:4px">«&nbsp;&nbsp;&nbsp;&nbsp;» ________________ 2025 г.</div>
+      </div>
+
+      <div class="doc-header">
+        <div class="doc-type">Внутренний документ</div>
+        <div style="font-size:12px;color:#555;margin-bottom:8px">${d.orgName || '[Наименование организации]'}</div>
+        <h2>ПРОТОКОЛ № ${d.protNum || '__'}<br>ЗАСЕДАНИЯ КАДРОВОГО КОМИТЕТА</h2>
+        <div class="doc-meta">
+          от «${dateStr.split(' ')[0] || '__'}» ${dateStr.split(' ').slice(1).join(' ') || '__________'}&nbsp;&nbsp;|&nbsp;&nbsp;
+          ${d.location || '[место проведения]'}<br>
+          Начало: ${d.timeStart || '—'}&nbsp;&nbsp;|&nbsp;&nbsp;Окончание: ${d.timeEnd || '—'}
+        </div>
+      </div>
+
+      <hr class="doc-divider">
+
+      <div class="doc-section">
+        <h3>1. Состав кадрового комитета</h3>
+        <p style="margin-bottom:8px;font-size:13px">
+          Присутствовало: <strong>${d.quorumPresent || '—'}</strong> из <strong>${d.quorumTotal || '—'}</strong> членов комитета.
+          Кворум <strong>${d.quorumResult}</strong>.
+        </p>
+        <table class="members-table">
+          <thead><tr><th>№</th><th>ФИО</th><th>Должность / роль</th></tr></thead>
+          <tbody>${membersRows || '<tr><td colspan="3" style="text-align:center;color:#888">Члены не добавлены</td></tr>'}</tbody>
+        </table>
+        <p style="font-size:13px">Секретарь заседания: <strong>${d.secretary || '___________'}</strong>
+          ${d.secretaryTitle ? `(${d.secretaryTitle})` : ''}</p>
+      </div>
+
+      <hr class="doc-divider">
+
+      <div class="doc-section">
+        <h3>2. Повестка дня</h3>
+        ${agendaItems.length === 0
+          ? '<p style="color:#888;font-size:13px">Вопросы повестки не добавлены.</p>'
+          : agendaItems.map((item,i)=>`<p style="font-size:13px">${i+1}. ${item.subject || '[Тема не указана]'}</p>`).join('')}
+      </div>
+
+      <hr class="doc-divider">
+
+      <div class="doc-section">
+        <h3>3. Ход заседания и принятые решения</h3>
+        ${agendaHtml || '<p style="color:#888;font-size:13px">Вопросы не добавлены.</p>'}
+      </div>
+
+      <div class="signature-block">
+        <div class="sig-row">
+          <div class="sig-col">
+            <div class="sig-title">Председатель кадрового комитета</div>
+            <div class="sig-line"></div>
+            <div class="sig-name">${chair.name || '___________________'}</div>
+          </div>
+          <div class="sig-col">
+            <div class="sig-title">Секретарь заседания</div>
+            <div class="sig-line"></div>
+            <div class="sig-name">${d.secretary || '___________________'}</div>
+          </div>
+        </div>
+        ${members.length > 1 ? `
+        <p style="font-size:12px;font-weight:700;margin-bottom:10px">Члены комитета:</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          ${members.filter(m => !m.role?.toLowerCase().includes('председатель')).map(m=>`
+            <div class="sig-col">
+              <div class="sig-line" style="margin-top:24px"></div>
+              <div class="sig-name">${m.name || '___'}</div>
+            </div>
+          `).join('')}
+        </div>` : ''}
+      </div>
+
+      <div class="doc-footer">
+        Документ составлен: ${new Date().toLocaleDateString('ru-RU')} &nbsp;|&nbsp;
+        Протокол № ${d.protNum || '__'} от ${dateStr}
+      </div>
+    </div>
+  `;
+  document.getElementById('docPreview').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════
+//  SAVE / RESTORE
+// ═══════════════════════════════════════════════════════
+function getFormData() {
+  return {
+    protNum:        document.getElementById('protNum').value,
+    protDate:       document.getElementById('protDate').value,
+    orgName:        document.getElementById('orgName').value,
+    location:       document.getElementById('location').value,
+    timeStart:      document.getElementById('timeStart').value,
+    timeEnd:        document.getElementById('timeEnd').value,
+    secretary:      document.getElementById('secretary').value,
+    secretaryTitle: document.getElementById('secretaryTitle').value,
+    quorumPresent:  document.getElementById('quorumPresent').value,
+    quorumTotal:    document.getElementById('quorumTotal').value,
+    quorumResult:   document.getElementById('quorumResult').value,
+  };
+}
+
+function autoSave() {
+  const state = { ...getFormData(), members, agendaItems };
+  localStorage.setItem('hr_draft', JSON.stringify(state));
+  renderPreview();
+}
+
+function restoreState(state) {
+  if (!state) return;
+  const fields = ['protNum','protDate','orgName','location','timeStart','timeEnd','secretary','secretaryTitle','quorumPresent','quorumTotal','quorumResult'];
+  fields.forEach(f => { if (state[f] !== undefined) document.getElementById(f).value = state[f]; });
+  members = state.members || [];
+  agendaItems = state.agendaItems || [];
+  renderMembers();
+  renderAgenda();
+}
+
+function saveProtocol() {
+  const d = getFormData();
+  const id = Date.now();
+  const protocol = { id, ...d, members: JSON.parse(JSON.stringify(members)), agendaItems: JSON.parse(JSON.stringify(agendaItems)) };
+  savedProtocols.unshift(protocol);
+  localStorage.setItem('hr_protocols', JSON.stringify(savedProtocols));
+  updateDocCounter();
+  renderSaved();
+  showToast('Протокол сохранён в архив');
+}
+
+function renderSaved() {
+  const list = document.getElementById('savedList');
+  if (savedProtocols.length === 0) {
+    list.innerHTML = '<div class="empty-state">Сохранённых протоколов нет.<br>Нажмите «Сохранить» чтобы добавить.</div>';
+    return;
+  }
+  list.innerHTML = savedProtocols.map((p,i) => `
+    <div class="saved-item" onclick="loadProtocol(${i})">
+      <div class="saved-item-info">
+        <h4>№ ${p.protNum || '—'} — ${p.orgName || 'Без организации'}</h4>
+        <span>${p.protDate ? formatDate(p.protDate) : '—'} · ${p.agendaItems?.length || 0} вопр.</span>
+      </div>
+      <div class="saved-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-ghost btn-sm" onclick="loadProtocol(${i})">📂 Открыть</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProtocol(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadProtocol(i) {
+  restoreState(savedProtocols[i]);
+  autoSave();
+  switchTab('main');
+  showToast('Протокол загружен');
+}
+
+function deleteProtocol(i) {
+  savedProtocols.splice(i, 1);
+  localStorage.setItem('hr_protocols', JSON.stringify(savedProtocols));
+  renderSaved();
+  updateDocCounter();
+  showToast('Протокол удалён из архива');
+}
+
+function updateDocCounter() {
+  document.getElementById('docCounter').textContent =
+    savedProtocols.length ? `В архиве: ${savedProtocols.length} прот.` : '';
+}
+
+function confirmReset() {
+  if (!confirm('Сбросить текущий черновик? Архив сохранится.')) return;
+  localStorage.removeItem('hr_draft');
+  members = []; agendaItems = [];
+  ['protNum','protDate','orgName','location','timeStart','timeEnd','secretary','secretaryTitle','quorumPresent','quorumTotal'].forEach(f => document.getElementById(f).value = '');
+  document.getElementById('quorumResult').value = 'имеется';
+  renderMembers(); renderAgenda(); renderPreview();
+  showToast('Данные сброшены');
+}
+
+// ═══════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function formatDate(d) {
+  if (!d) return '';
+  const [y,m,day] = d.split('-');
+  const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]} ${y} г.`;
+}
+
+function voteResult(votes) {
+  const total = votes.for + votes.against + votes.abstain;
+  if (total === 0) return '';
+  if (votes.against === 0) return 'Решение принято единогласно.';
+  if (votes.for > votes.against) return 'Решение принято большинством голосов.';
+  return 'Решение не принято.';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+</script>
+</body>
+</html>
